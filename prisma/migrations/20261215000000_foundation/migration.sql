@@ -1,0 +1,1 @@
+-- Phase 0 foundation baseline: no domain schema changes.

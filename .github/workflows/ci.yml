@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://garage:garage@127.0.0.1:5432/garage_pro
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: docker compose up -d postgres redis
+      - run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T postgres pg_isready -U garage -d garage_pro &&
+               docker compose exec -T redis redis-cli ping | grep -q PONG; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - run: npm run prisma:validate
+      - run: npm run prisma:migrate:status
+      - run: npm run test:e2e
