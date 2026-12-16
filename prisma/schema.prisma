@@ -6,3 +6,446 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum Role {
+  CUSTOMER
+  MECHANIC
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  REJECTED
+  SUSPENDED
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+  FACEBOOK
+}
+
+enum VehicleType {
+  MOTORBIKE
+  SCOOTER
+  CAR
+  SEDAN
+  HATCHBACK
+  SUV
+  PICKUP
+  OTHER
+}
+
+enum CatalogItemType {
+  PRODUCT
+  SERVICE
+}
+
+enum StockStatus {
+  IN_STOCK
+  LOW_STOCK
+  OUT_OF_STOCK
+}
+
+enum ServiceRequestStatus {
+  PENDING
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  DISPUTED
+  VOID
+}
+
+enum PaymentProvider {
+  ESEWA
+  KHALTI
+  FONEPAY
+  BANK_TRANSFER
+  CASH
+}
+
+enum PaymentStatus {
+  INITIATED
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum InvoiceItemKind {
+  PART
+  SERVICE
+  LABOUR
+  OTHER
+}
+
+enum CustomerKind {
+  INDIVIDUAL
+  FLEET_PARTNER
+}
+
+enum StockMovementType {
+  OPENING_BALANCE
+  PURCHASE_IN
+  USAGE_OUT
+  USAGE_REVERSAL
+  ADJUSTMENT
+  WRITE_OFF
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model User {
+  id               String        @id @default(uuid())
+  code             String        @unique
+  role             Role
+  status           UserStatus
+  fullName         String
+  email            String
+  phone            String?
+  profileComplete  Boolean       @default(true)
+  passwordHash     String?
+  emailVerifiedAt  DateTime?
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectionReason  String?
+  lastLoginAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  approvedBy       User?         @relation("UserApprovals", fields: [approvedById], references: [id])
+  approvedUsers    User[]        @relation("UserApprovals")
+  oauthAccounts    OAuthAccount[]
+  refreshTokens    RefreshToken[]
+  customer         Customer?
+  mechanic         Mechanic?
+  notifications    Notification[]
+  stockMovements   StockMovement[]
+  createdRequests  ServiceRequest[] @relation("ServiceRequestCreator")
+  recordedPayments Payment[]        @relation("PaymentRecorder")
+  auditLogs        AuditLog[]       @relation("AuditActor")
+
+  @@index([role, status])
+  @@index([email])
+  @@index([phone])
+}
+
+model OAuthAccount {
+  id             String       @id @default(uuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, familyId])
+}
+
+model Customer {
+  id          String           @id @default(uuid())
+  code        String           @unique
+  userId      String?          @unique
+  kind        CustomerKind     @default(INDIVIDUAL)
+  name        String
+  phone       String
+  email       String?
+  city        String?
+  address     String?
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+  user        User?            @relation(fields: [userId], references: [id])
+  vehicles    Vehicle[]
+  serviceRequests ServiceRequest[]
+  invoices    Invoice[]
+
+  @@index([phone])
+}
+
+model Vendor {
+  id        String       @id @default(uuid())
+  name      String
+  address   String
+  phone     String
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+  items     CatalogItem[]
+  stockMovements StockMovement[]
+}
+
+model Mechanic {
+  id                 String           @id @default(uuid())
+  code               String           @unique
+  userId             String           @unique
+  specialization     String?
+  bay                String?
+  maxConcurrentJobs  Int              @default(4)
+  isOnDuty           Boolean          @default(true)
+  user               User             @relation(fields: [userId], references: [id])
+  tasks              ServiceRequest[]
+}
+
+model Vehicle {
+  id              String           @id @default(uuid())
+  code            String           @unique
+  customerId      String
+  name            String
+  type            VehicleType
+  plateNumber     String
+  brand           String
+  model           String
+  modelYear       Int?
+  photoKey        String?
+  odometerKm      Int?
+  lastServicedAt  DateTime?
+  nextServiceDueAt DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  customer        Customer         @relation(fields: [customerId], references: [id])
+  serviceRequests ServiceRequest[]
+
+  @@index([plateNumber])
+  @@index([customerId])
+}
+
+model CatalogItem {
+  id                String           @id @default(uuid())
+  type              CatalogItemType
+  name              String
+  description       String
+  price             Decimal          @db.Decimal(12, 2)
+  priceOnRequest    Boolean          @default(false)
+  stockStatus       StockStatus?
+  stockQty          Int?
+  lowStockThreshold Int?
+  estimatedMinutes  Int?
+  photoKey          String?
+  vendorId          String?
+  isActive          Boolean          @default(true)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  deletedAt         DateTime?
+  vendor            Vendor?          @relation(fields: [vendorId], references: [id])
+  requestItems      ServiceRequestItem[]
+  movements         StockMovement[]
+
+  @@index([type, isActive])
+}
+
+model ServiceRequest {
+  id               String                  @id @default(uuid())
+  code             String                  @unique
+  customerId       String
+  vehicleId        String
+  mechanicId       String?
+  status           ServiceRequestStatus    @default(PENDING)
+  title            String
+  issueDescription String?
+  requestedAt      DateTime                @default(now())
+  approvedAt       DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  mechanicNotes    String?
+  createdById      String
+  customer         Customer                @relation(fields: [customerId], references: [id])
+  vehicle          Vehicle                 @relation(fields: [vehicleId], references: [id])
+  mechanic         Mechanic?               @relation(fields: [mechanicId], references: [id])
+  createdBy        User                    @relation("ServiceRequestCreator", fields: [createdById], references: [id])
+  items            ServiceRequestItem[]
+  invoice          Invoice?
+
+  @@index([customerId, status])
+  @@index([mechanicId, status])
+}
+
+model ServiceRequestItem {
+  id               String          @id @default(uuid())
+  serviceRequestId String
+  catalogItemId    String?
+  description      String
+  quantity         Int             @default(1)
+  unitPrice        Decimal         @db.Decimal(12, 2)
+  serviceRequest   ServiceRequest  @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
+  catalogItem      CatalogItem?    @relation(fields: [catalogItemId], references: [id])
+  movements        StockMovement[]
+  invoiceItems     InvoiceItem[]
+}
+
+model Invoice {
+  id               String         @id @default(uuid())
+  code             String         @unique
+  serviceRequestId String         @unique
+  customerId       String
+  status           InvoiceStatus  @default(DRAFT)
+  subtotal         Decimal        @db.Decimal(12, 2)
+  discount         Decimal        @db.Decimal(12, 2) @default(0)
+  tax              Decimal        @db.Decimal(12, 2) @default(0)
+  total            Decimal        @db.Decimal(12, 2)
+  issuedAt         DateTime?
+  dueDate          DateTime?
+  paidAt           DateTime?
+  disputeReason    String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  serviceRequest   ServiceRequest @relation(fields: [serviceRequestId], references: [id])
+  customer         Customer       @relation(fields: [customerId], references: [id])
+  payments         Payment[]
+  items            InvoiceItem[]
+
+  @@index([customerId, status])
+}
+
+model InvoiceItem {
+  id                    String              @id @default(uuid())
+  invoiceId             String
+  serviceRequestItemId  String?
+  kind                  InvoiceItemKind     @default(OTHER)
+  description           String
+  quantity              Int                 @default(1)
+  unitPrice             Decimal             @db.Decimal(12, 2)
+  lineTotal             Decimal             @db.Decimal(12, 2)
+  sortOrder             Int                 @default(0)
+  invoice               Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  serviceRequestItem    ServiceRequestItem? @relation(fields: [serviceRequestItemId], references: [id])
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id             String          @id @default(uuid())
+  invoiceId      String
+  provider       PaymentProvider
+  status         PaymentStatus   @default(INITIATED)
+  amount         Decimal         @db.Decimal(12, 2)
+  providerRef    String?
+  idempotencyKey String?         @unique
+  rawPayload     Json?
+  receiptNo      String?         @unique
+  recordedById   String?
+  createdAt      DateTime        @default(now())
+  completedAt    DateTime?
+  invoice        Invoice         @relation(fields: [invoiceId], references: [id])
+  recordedBy     User?           @relation("PaymentRecorder", fields: [recordedById], references: [id])
+
+  @@index([invoiceId, status])
+}
+
+model StockMovement {
+  id                    String            @id @default(uuid())
+  catalogItemId         String
+  type                  StockMovementType
+  quantityDelta         Int
+  balanceAfter          Int
+  unitCost              Decimal?          @db.Decimal(12, 2)
+  vendorId              String?
+  reference             String?
+  serviceRequestItemId  String?
+  reason                String?
+  idempotencyKey        String?           @unique
+  createdById           String
+  createdAt             DateTime          @default(now())
+  catalogItem           CatalogItem       @relation(fields: [catalogItemId], references: [id])
+  vendor                Vendor?           @relation(fields: [vendorId], references: [id])
+  serviceRequestItem    ServiceRequestItem? @relation(fields: [serviceRequestItemId], references: [id])
+  createdBy             User              @relation(fields: [createdById], references: [id])
+
+  @@index([catalogItemId, createdAt])
+  @@index([serviceRequestItemId])
+}
+
+model OutboxEvent {
+  id            String        @id @default(uuid())
+  type          String
+  aggregateType String
+  aggregateId   String
+  payload       Json
+  status        OutboxStatus  @default(PENDING)
+  attempts      Int           @default(0)
+  availableAt   DateTime      @default(now())
+  processingStartedAt DateTime?
+  processedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, availableAt])
+  @@index([aggregateType, aggregateId])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model GarageSettings {
+  id              Int      @id @default(1)
+  garageName      String
+  panNumber       String
+  hotlinePhone    String
+  city            String
+  streetAddress   String
+  logoKey         String?
+  defaultDueDays  Int      @default(7)
+  taxPercent      Decimal  @db.Decimal(5, 2) @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  meta      Json?
+  createdAt DateTime @default(now())
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+}
+
+model CodeSequence {
+  key   String @id
+  value Int
+}

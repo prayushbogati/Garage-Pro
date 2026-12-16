@@ -1,4 +1,4 @@
-import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { RequestMethod, UnprocessableEntityException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -28,14 +28,27 @@ async function bootstrap(): Promise<void> {
       forbidNonWhitelisted: true,
       transform: true,
       exceptionFactory: (errors) =>
-        new BadRequestException({
+        new UnprocessableEntityException({
           code: 'VALIDATION_FAILED',
           message: 'Request validation failed',
-          details: errors.map((error) => ({
-            field: error.property,
-            code: 'INVALID_FORMAT',
-            message: Object.keys(error.constraints ?? {}).join(', ') || 'Invalid value',
-          })),
+          details: errors.map((error) => {
+            const constraint = Object.keys(error.constraints ?? {})[0];
+            const code =
+              constraint === 'isEmail' || constraint === 'matches'
+                ? 'INVALID_FORMAT'
+                : constraint === 'isIn'
+                  ? 'INVALID_ENUM'
+                  : constraint === 'minLength'
+                    ? 'TOO_SHORT'
+                    : constraint === 'isDefined'
+                      ? 'REQUIRED'
+                      : 'INVALID_FORMAT';
+            return {
+              field: error.property,
+              code,
+              message: Object.values(error.constraints ?? {}).join(', ') || 'Invalid value',
+            };
+          }),
         }),
     }),
   );

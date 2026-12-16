@@ -12,7 +12,6 @@
     "outDir": "./dist",
     "rootDir": ".",
     "types": ["node", "jest"],
-    "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "noImplicitAny": true,
@@ -21,6 +20,6 @@
     "strictPropertyInitialization": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "prisma"],
   "exclude": ["node_modules", "dist"]
 }

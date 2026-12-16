@@ -9,6 +9,26 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { HealthModule } from './infra/health/health.module';
 import { PrismaModule } from './infra/prisma/prisma.module';
 import { RedisModule } from './infra/redis/redis.module';
+import { CodeSequenceModule } from './common/code-sequence/code-sequence.module';
+import { OutboxModule } from './infra/outbox/outbox.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { ProfileCompleteGuard } from './common/guards/profile-complete.guard';
+import { RolesGuard } from './common/guards/roles.guard';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { AuditModule } from './infra/audit/audit.module';
+import { MailModule } from './infra/mail/mail.module';
+import { ApprovalsModule } from './modules/approvals/approvals.module';
+import { AdminsModule } from './modules/admin-accounts/admins.module';
+import { ProfileModule } from './modules/profile/profile.module';
+import { SettingsModule } from './modules/settings/settings.module';
+import { CustomersModule } from './modules/customers/customers.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
+import { MechanicsModule } from './modules/mechanics/mechanics.module';
+import { VehiclesModule } from './modules/vehicles/vehicles.module';
+import { StorageModule } from './infra/storage/storage.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 
 @Module({
   imports: [
@@ -37,10 +57,33 @@ import { RedisModule } from './infra/redis/redis.module';
         },
       },
     }),
+    ThrottlerModule.forRoot([{ ttl: 900000, limit: 5 }]),
     PrismaModule,
     RedisModule,
+    CodeSequenceModule,
+    OutboxModule,
+    AuditModule,
+    MailModule,
+    AuthModule,
+    ApprovalsModule,
+    AdminsModule,
+    ProfileModule,
+    SettingsModule,
+    CustomersModule,
+    VendorsModule,
+    MechanicsModule,
+    VehiclesModule,
+    StorageModule,
+    CatalogModule,
     HealthModule,
   ],
-  providers: [AllExceptionsFilter, ResponseInterceptor],
+  providers: [
+    AllExceptionsFilter,
+    ResponseInterceptor,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: ProfileCompleteGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}
