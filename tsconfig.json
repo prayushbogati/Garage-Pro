@@ -20,6 +20,6 @@
     "strictPropertyInitialization": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "prisma"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "prisma", "scripts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -1,3 +1,14 @@
+## Repository Structure & Scope
+
+- **Root (`./`):** NestJS + Prisma + BullMQ + Socket.IO backend (**COMPLETE — READ-ONLY**).
+- **Frontend (`./frontend/`):** Next.js + TypeScript + Tailwind + TanStack Query web app (**ACTIVE DEVELOPMENT**).
+
+### Rules for Frontend Work
+
+1. **Do NOT modify any files outside `./frontend/`** unless explicitly instructed to fix a backend bug or CORS setting.
+2. Use `./openapi.json`, `./prisma/schema.prisma`, and `./src/**/*.dto.ts` as read-only sources of truth for API routes, request/response shapes, and Socket.IO events.
+3. Follow all conventions in `./frontend/AGENTS.md` when working inside `./frontend/`.
+
 # GARAGE PRO: Backend Agent Guide
 
 > **Read this file fully before writing any code.** It is the single source of truth for the backend of Garage Pro, a smart vehicle service and workshop management platform (Nepal market).

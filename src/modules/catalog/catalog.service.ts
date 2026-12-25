@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   PayloadTooLargeException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { Prisma, StockMovementType } from '@prisma/client';
@@ -193,7 +194,7 @@ export class CatalogService {
 
   async adjust(id: string, dto: AdjustStockDto, actorId: string) {
     if ((dto.delta === undefined) === (dto.newCountedQuantity === undefined)) {
-      throw new BadRequestException({
+      throw new UnprocessableEntityException({
         code: 'VALIDATION_FAILED',
         message: 'Provide delta or newCountedQuantity',
         details: [
