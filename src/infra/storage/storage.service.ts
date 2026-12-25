@@ -34,6 +34,16 @@ export class StorageService implements OnModuleInit {
     return key;
   }
 
+  async putDocument(prefix: string, buffer: Buffer, contentType: string): Promise<string> {
+    const extension =
+      contentType === 'application/pdf' ? 'pdf' : contentType === 'text/csv' ? 'csv' : 'bin';
+    const key = `${prefix}/${randomUUID()}.${extension}`;
+    await this.client.putObject(this.bucket, key, buffer, buffer.length, {
+      'Content-Type': contentType,
+    });
+    return key;
+  }
+
   async getSignedUrl(key: string, expirySeconds = 3600): Promise<string> {
     return this.client.presignedGetObject(this.bucket, key, expirySeconds);
   }

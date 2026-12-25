@@ -93,6 +93,7 @@ export async function bootstrapAdmin(): Promise<void> {
       update: {
         role: 'ADMIN',
         status: 'ACTIVE',
+        deletedAt: null,
         fullName,
         email,
         profileComplete: true,
@@ -126,6 +127,7 @@ export async function seed(): Promise<void> {
         update: {
           role: 'ADMIN',
           status: 'ACTIVE',
+          deletedAt: null,
           fullName: requiredEnv('BOOTSTRAP_ADMIN_FULL_NAME'),
           email: adminEmail,
           profileComplete: true,

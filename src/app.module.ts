@@ -29,6 +29,11 @@ import { MechanicsModule } from './modules/mechanics/mechanics.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { StorageModule } from './infra/storage/storage.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { ServiceRequestsModule } from './modules/service-requests/service-requests.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { RealtimeModule } from './infra/socket/realtime.module';
 
 @Module({
   imports: [
@@ -75,6 +80,11 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     VehiclesModule,
     StorageModule,
     CatalogModule,
+    ServiceRequestsModule,
+    BillingModule,
+    DashboardModule,
+    NotificationsModule,
+    RealtimeModule,
     HealthModule,
   ],
   providers: [

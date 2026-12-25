@@ -14,6 +14,8 @@ import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RedisService } from '../../infra/redis/redis.service';
 import { CodeSequenceService } from '../../common/code-sequence/code-sequence.service';
 import { OutboxService } from '../../infra/outbox/outbox.service';
+import { RealtimeGateway } from '../../infra/socket/realtime.gateway';
+import { NotificationEmitterService } from '../notifications/notification-emitter.service';
 import {
   CompleteProfileDto,
   ForgotPasswordDto,
@@ -37,6 +39,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly codes: CodeSequenceService,
     private readonly outbox: OutboxService,
+    private readonly realtime: RealtimeGateway,
+    private readonly notifications: NotificationEmitterService,
   ) {}
 
   async signup(dto: SignupDto): Promise<{ data: { status: UserStatus; message: string } }> {
@@ -70,9 +74,9 @@ export class AuthService {
     const passwordHash = await argon2.hash(dto.password);
     const status: UserStatus = dto.role === 'MECHANIC' ? 'PENDING_APPROVAL' : 'ACTIVE';
 
-    await this.prisma.$transaction(async (tx) => {
+    const user = await this.prisma.$transaction(async (tx) => {
       const { code } = await this.codes.next(tx, 'USR');
-      const user = await tx.user.create({
+      const created = await tx.user.create({
         data: {
           code,
           role: dto.role as Role,
@@ -88,14 +92,44 @@ export class AuthService {
         await tx.customer.create({
           data: {
             code: (await this.codes.next(tx, 'CUS')).code,
-            userId: user.id,
+            userId: created.id,
             name: dto.fullName.trim(),
             phone,
             email,
           },
         });
       }
+      return created;
     });
+
+    // Emit approval.requested event for mechanic signups
+    if (dto.role === 'MECHANIC') {
+      this.realtime.emit(
+        'approval.requested',
+        {
+          userId: user.id,
+          code: user.code,
+          fullName: user.fullName,
+          email: user.email,
+          phone: user.phone,
+        },
+        ['role:ADMIN'],
+      );
+      // Create in-app notification for admins
+      const admins = await this.prisma.db.user.findMany({
+        where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
+        select: { id: true },
+      });
+      for (const admin of admins) {
+        await this.notifications.create(
+          admin.id,
+          'approval.requested',
+          'New mechanic signup',
+          `Mechanic ${user.fullName} (${user.code}) is awaiting approval.`,
+          { userId: user.id, code: user.code },
+        );
+      }
+    }
 
     return {
       data: {

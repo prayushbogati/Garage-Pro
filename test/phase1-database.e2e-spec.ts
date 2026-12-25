@@ -277,5 +277,10 @@ describe('Phase 1 database foundations (e2e)', () => {
         },
       }),
     ).rejects.toBeDefined();
+
+    await prisma.user.update({
+      where: { id: actor.id },
+      data: { deletedAt: new Date(), status: 'SUSPENDED' },
+    });
   });
 });

@@ -90,7 +90,7 @@ describe('Phase 3 admin operations (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/api/v1/admin/approvals/${mechanic?.id}/approve`)
       .set('Authorization', `Bearer ${adminAccessToken}`)
-      .expect(201)
+      .expect(200)
       .expect(({ body }) => {
         expect(body.data.status).toBe('ACTIVE');
       });
@@ -121,7 +121,7 @@ describe('Phase 3 admin operations (e2e)', () => {
       .post(`/api/v1/admin/approvals/${declinedUser?.id}/decline`)
       .set('Authorization', `Bearer ${adminAccessToken}`)
       .send({ reason: 'Incomplete workshop experience' })
-      .expect(201);
+      .expect(200);
     const refreshedDeclinedUser = await prisma.db.user.findUnique({
       where: { id: declinedUser?.id },
     });

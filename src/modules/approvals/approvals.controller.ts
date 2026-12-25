@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -24,11 +24,13 @@ export class ApprovalsController {
   }
 
   @Post(':userId/approve')
+  @HttpCode(200)
   approve(@Param('userId') userId: string, @CurrentUser() user: { id: string }) {
     return this.approvals.approve(userId, user.id);
   }
 
   @Post(':userId/decline')
+  @HttpCode(200)
   decline(
     @Param('userId') userId: string,
     @Body() dto: DeclineMechanicDto,
@@ -38,6 +40,7 @@ export class ApprovalsController {
   }
 
   @Post('batch-approve')
+  @HttpCode(200)
   batchApprove(@Body() dto: BatchApproveDto, @CurrentUser() user: { id: string }) {
     return this.approvals.batchApprove(dto, user.id);
   }

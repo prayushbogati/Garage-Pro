@@ -101,8 +101,8 @@ export class AdminsService {
 
     if (dto.status === 'SUSPENDED') {
       if (user.status === 'ACTIVE') {
-        const activeAdmins = await this.prisma.db.user.count({
-          where: { role: 'ADMIN', status: 'ACTIVE' },
+        const activeAdmins = await this.prisma.user.count({
+          where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
         });
         if (activeAdmins <= 1)
           throw new ConflictException({
@@ -139,8 +139,8 @@ export class AdminsService {
     const user = await this.prisma.db.user.findFirst({ where: { id, role: 'ADMIN' } });
     if (!user) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Admin not found' });
     if (user.status === 'ACTIVE') {
-      const activeAdmins = await this.prisma.db.user.count({
-        where: { role: 'ADMIN', status: 'ACTIVE' },
+      const activeAdmins = await this.prisma.user.count({
+        where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
       });
       if (activeAdmins <= 1)
         throw new ConflictException({

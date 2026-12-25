@@ -50,6 +50,12 @@ describe('Transactional outbox (e2e)', () => {
 
     await Promise.all([relay.relayOnce(), relay.relayOnce()]);
 
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const current = await prisma.outboxEvent.findUniqueOrThrow({ where: { id } });
+      if (current.status === 'PROCESSED') break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
     const event = await prisma.outboxEvent.findUniqueOrThrow({ where: { id } });
     expect(event.status).toBe('PROCESSED');
 

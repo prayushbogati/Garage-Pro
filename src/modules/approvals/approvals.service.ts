@@ -3,6 +3,9 @@ import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CodeSequenceService } from '../../common/code-sequence/code-sequence.service';
 import { AuditService } from '../../infra/audit/audit.service';
 import { OutboxService } from '../../infra/outbox/outbox.service';
+import { RealtimeGateway } from '../../infra/socket/realtime.gateway';
+import { NotificationEmitterService } from '../notifications/notification-emitter.service';
+import { DashboardService } from '../dashboard/dashboard.service';
 import { BatchApproveDto, DeclineMechanicDto } from './dto/approval.dto';
 
 @Injectable()
@@ -12,6 +15,9 @@ export class ApprovalsService {
     private readonly codes: CodeSequenceService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly realtime: RealtimeGateway,
+    private readonly notifications: NotificationEmitterService,
+    private readonly dashboard: DashboardService,
   ) {}
 
   async list(search?: string): Promise<{ data: Array<Record<string, unknown>> }> {
@@ -94,6 +100,22 @@ export class ApprovalsService {
         },
       });
     });
+    // Emit realtime event to admins
+    this.realtime.emit(
+      'approval.approved',
+      { userId: user.id, code: user.code, fullName: user.fullName },
+      ['role:ADMIN'],
+    );
+    // Create in-app notification for the approved mechanic
+    await this.notifications.create(
+      user.id,
+      'approval.approved',
+      'Account approved',
+      'Your mechanic account has been approved. You can now log in.',
+      { userId: user.id, code: user.code },
+    );
+    // Invalidate admin dashboard cache
+    await this.dashboard.invalidateAll();
     return { id: user.id, status: 'ACTIVE' };
   }
 
@@ -138,6 +160,22 @@ export class ApprovalsService {
         },
       });
     });
+    // Emit realtime event to admins
+    this.realtime.emit(
+      'approval.declined',
+      { userId: user.id, code: user.code, fullName: user.fullName, reason: dto.reason ?? null },
+      ['role:ADMIN'],
+    );
+    // Create in-app notification for the declined mechanic
+    await this.notifications.create(
+      user.id,
+      'approval.declined',
+      'Account declined',
+      'Your mechanic account application was declined.',
+      { userId: user.id, code: user.code, reason: dto.reason ?? null },
+    );
+    // Invalidate admin dashboard cache
+    await this.dashboard.invalidateAll();
     return { id: user.id, status: 'REJECTED' };
   }
 

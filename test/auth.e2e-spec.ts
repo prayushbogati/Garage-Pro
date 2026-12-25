@@ -208,4 +208,28 @@ describe('Phase 2 authentication (e2e)', () => {
         expect(body.data?.profileComplete).toBe(true);
       });
   });
+
+  it('enforces authentication, role guards, forgot-password privacy, and login throttling', async () => {
+    await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
+
+    await request(app.getHttpServer()).get('/api/v1/customers').expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: `unknown-${Date.now()}@example.com` })
+      .expect(201);
+
+    const suffix = Date.now().toString();
+    const email = `throttled-${suffix}@example.com`;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email, password: 'WrongPassword123!', rememberMe: false });
+      if (attempt < 5) {
+        expect([401, 429]).toContain(response.status);
+      } else {
+        expect(response.status).toBe(429);
+      }
+    }
+  });
 });

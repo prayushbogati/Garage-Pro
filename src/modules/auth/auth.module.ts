@@ -7,6 +7,8 @@ import { PrismaModule } from '../../infra/prisma/prisma.module';
 import { RedisModule } from '../../infra/redis/redis.module';
 import { CodeSequenceModule } from '../../common/code-sequence/code-sequence.module';
 import { OutboxModule } from '../../infra/outbox/outbox.module';
+import { RealtimeModule } from '../../infra/socket/realtime.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { OutboxModule } from '../../infra/outbox/outbox.module';
     RedisModule,
     CodeSequenceModule,
     OutboxModule,
+    RealtimeModule,
+    NotificationsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService],

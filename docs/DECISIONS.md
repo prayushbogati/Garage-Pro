@@ -49,9 +49,34 @@
 - Every stock mutation uses `InventoryService.applyMovement()` and the append-only `StockMovement` ledger.
 - The seed interactive transaction uses a 30-second timeout because it creates the demo catalog, movements, and service data in one rerunnable transaction.
 
+## Phase 8 billing and exports
+
+- `pdfkit@0.17.2` generates receipt and statement PDFs.
+- `fast-check@4.3.0` provides property-based billing-money tests.
+- `nepali-date-converter@3.4.2` provides BS/AD conversion and fiscal-year date helpers.
+
 ## Phase 2 authentication
 
 - Access tokens expire in 15 minutes and refresh tokens rotate within families with a 10-second grace period.
 - Refresh token rows store SHA-256 hashes only; the signed refresh payload includes a unique `jti`.
 - Public signup accepts only CUSTOMER and MECHANIC roles.
 - OAuth users are always customers; a missing phone leaves `profileComplete=false` until complete-profile completion.
+
+## Phase 8 billing
+
+- Billing uses `Decimal` and half-up rounding to 2 decimals; tax is configurable in garage settings and defaults to 0%.
+- Manual payments are the only payment flow in v1. Gateway providers remain stored for future gateway work but no Pay Now endpoint is exposed.
+- Disputes are customer-opened and admin-resolved; resolution requires a required note.
+- Statement and ledger exports use the existing transactional outbox and BullMQ documents queue. Export status and signed download URLs are held in Redis for 24 hours.
+
+## Phase 10 security audit (npm audit)
+
+- `npm audit --production` reports 13 vulnerabilities (4 moderate, 9 high) as of Phase 10.
+- All high-severity findings are transitive dependencies requiring **breaking dependency upgrades**:
+  - `bullmq` 5.61 → 6.9.1 (cron-parser DoS)
+  - `prisma` 6.19 → 8.0.1 (deepmerge-ts / effect ReDoS)
+  - `nodemailer` 7.0.11 → 11.1.0 (SMTP injection family)
+  - `multer` 2.0.2 → 2.5.0 (multipart DoS family)
+  - `minio` 8.0.6 → 8.0.7 (decode-uri-component / fast-xml-parser / stream-json)
+- **Decision:** do **not** run `npm audit fix --force` in Phase 10. Forcing breaking upgrades without a full Docker-backed e2e regression run risks destabilizing the app. Record as a known, accepted risk; remediate in a dedicated dependency-upgrade phase with complete e2e validation.
+- Mitigations already in place: helmet, strict CORS allowlist, body size limits, global throttler, input validation, and no stack traces leaked to clients.
