@@ -6,3 +6,6 @@ coverage/
 .npmrc
 *.log
 .DS_Store
+scripts/*.js
+scripts/*.d.ts
+scripts/*.js.map

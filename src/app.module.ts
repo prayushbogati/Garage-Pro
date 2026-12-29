@@ -62,7 +62,7 @@ import { RealtimeModule } from './infra/socket/realtime.module';
         },
       },
     }),
-    ThrottlerModule.forRoot([{ ttl: 900000, limit: 5 }]),
+    ThrottlerModule.forRoot([{ ttl: 900000, limit: 100 }]),
     PrismaModule,
     RedisModule,
     CodeSequenceModule,

@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 217 33% 17%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 217 33% 17%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 217 33% 17%;
+
+    --primary: 1 56% 39%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 214 32% 95%;
+    --secondary-foreground: 217 33% 17%;
+
+    --muted: 214 32% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 214 32% 95%;
+    --accent-foreground: 217 33% 17%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 1 56% 39%;
+
+    --radius: 0.75rem;
+
+    /* Garage Pro brand + surface tokens sampled from the design PNGs */
+    --brand: 1 56% 39%; /* #9C2E2C portal red */
+    --brand-dark: 1 56% 32%;
+    --brand-auth: 0 54% 43%; /* #A83232 auth brand panel + primary buttons */
+    --brand-soft: 0 64% 96.5%;
+    --surface: 231 100% 98.6%; /* #F8F9FF app canvas */
+    --cream: 42 36% 95%; /* #F6F3EC auth background / header contrast button */
+    --table-head: 212 57% 95%; /* #EDF3FA table header row */
+
+    --info: 217 91% 60%; /* #2563EB */
+    --info-foreground: 0 0% 100%;
+    --info-soft: 214 95% 93%;
+    --info-soft-foreground: 221 83% 44%;
+
+    --success: 142 71% 36%; /* #16A34A */
+    --success-foreground: 0 0% 100%;
+    --success-soft: 141 84% 93%;
+    --success-soft-foreground: 143 64% 24%;
+
+    --warning: 32 95% 44%; /* #D97706 */
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 48 96% 89%;
+    --warning-soft-foreground: 26 83% 31%;
+
+    --danger-soft: 0 93% 94%;
+    --danger-soft-foreground: 0 74% 42%;
+
+    --teal: 173 80% 24%;
+    --teal-soft: 166 76% 90%;
+
+    /* Catalog card type pills (design 05a) */
+    --catalog-product: 173 77% 31%;
+    --catalog-service: 243 75% 59%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
