@@ -33,7 +33,7 @@ test.describe('Main flows', () => {
     const mechanicEmail = `e2e.flow.mechanic.${stamp}@example.com`;
     const vehicleName = `E2E Bike ${stamp}`;
     const plateNumber = randomPlate();
-    const requestTitle = `E2E Inspection ${stamp}`;
+    const requestTitle = 'Brake Inspection';
 
     const adminContext = await browser.newContext();
     const customerContext = await browser.newContext();
@@ -92,8 +92,7 @@ test.describe('Main flows', () => {
       await customerPage.locator('#request-vehicle').click();
       await customerPage.getByRole('option', { name: new RegExp(vehicleName) }).click();
       await customerPage.locator('#request-category').click();
-      await customerPage.getByRole('option', { name: 'Other (describe below)' }).click();
-      await customerPage.fill('#request-category-other', requestTitle);
+      await customerPage.getByRole('option', { name: requestTitle, exact: true }).click();
       await customerPage.fill('#request-description', 'Automated end-to-end verification request.');
       await customerPage.getByRole('button', { name: 'Submit Request', exact: true }).click();
       await expect(customerPage.getByRole('dialog')).toBeHidden({ timeout: 15000 });
@@ -130,7 +129,7 @@ test.describe('Main flows', () => {
 
       // 4. Admin approves and assigns the request to the newly approved mechanic.
       await adminPage.goto('/admin/service-requests');
-      const requestRow = adminPage.locator('tr', { hasText: requestTitle });
+      const requestRow = adminPage.locator('tr', { hasText: customerName });
       await expect(requestRow).toBeVisible({ timeout: 15000 });
       await requestRow.getByRole('button', { name: 'Approve', exact: true }).click();
       await expect(adminPage.getByText('Request approved').first()).toBeVisible({
@@ -150,7 +149,7 @@ test.describe('Main flows', () => {
       await mechanicPage.goto('/login');
       await login(mechanicPage, mechanicEmail, PASSWORD);
       await expect(mechanicPage).toHaveURL(/\/mechanic$/, { timeout: 15000 });
-      const taskRow = mechanicPage.locator('tr', { hasText: requestTitle });
+      const taskRow = mechanicPage.locator('tr', { hasText: vehicleName });
       await expect(taskRow).toBeVisible({ timeout: 15000 });
       const taskStatusButton = taskRow.getByRole('button', { name: /Change status for SRQ-/ });
       const requestCode = ((await taskStatusButton.getAttribute('aria-label')) ?? '').match(
@@ -180,7 +179,7 @@ test.describe('Main flows', () => {
       await adminPage
         .getByPlaceholder('Search invoice, job or customer code...')
         .fill(requestCode as string);
-      const paymentRow = adminPage.locator('tr', { hasText: requestTitle });
+      const paymentRow = adminPage.locator('tr', { hasText: requestCode as string });
       await expect(paymentRow).toBeVisible({ timeout: 20000 });
 
       await paymentRow.getByRole('button', { name: 'Req. Payment', exact: true }).click();
@@ -199,10 +198,16 @@ test.describe('Main flows', () => {
       await paymentRow.getByRole('button', { name: 'Record Payment', exact: true }).click();
       await expect(adminPage.getByRole('heading', { name: 'Record Payment' })).toBeVisible();
       await expect(adminPage.locator('#payment-amount')).not.toHaveValue('');
+      const recordResponsePromise = adminPage.waitForResponse(
+        (response) =>
+          response.url().includes('/record-payment') && response.request().method() === 'POST'
+      );
       await adminPage
         .getByRole('dialog')
         .getByRole('button', { name: 'Record Payment', exact: true })
         .click();
+      const recordResponse = await recordResponsePromise;
+      expect(recordResponse.ok(), await recordResponse.text()).toBe(true);
       await expect(adminPage.getByText('Payment recorded').first()).toBeVisible({
         timeout: 15000,
       });

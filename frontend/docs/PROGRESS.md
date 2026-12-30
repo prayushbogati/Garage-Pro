@@ -515,3 +515,39 @@
 ### Dependencies added
 
 - None.
+
+## Phase 9 - Release verification & v1 closeout
+
+**Status:** implemented / verified
+
+### Completed
+
+- **BFF query-string forwarding fix (real bug):** `src/app/api/backend/[...path]/route.ts` built the upstream URL without `request.nextUrl.search`, silently dropping every query parameter (`page`, `limit`, `search`, `sort`, `order`, filters) for all proxied list endpoints. Now appends the incoming search string. Regression test in `route.spec.ts` asserts forwarding and the no-query case.
+- **E2E auth spec rewritten:** `e2e/auth.spec.ts` uses timestamped unique emails/phones/plates and current selectors; covers customer signup/login, mechanic signup pending approval -> admin approve -> login, role guard.
+- **E2E main-flow spec added:** `e2e/main-flow.spec.ts` drives separate browser contexts per role through customer signup -> add vehicle -> request priced catalog service -> admin approve/assign -> mechanic start/complete -> admin issue invoice -> record payment, with response assertions on completion and payment endpoints.
+- **E2E realtime spec updated:** `e2e/realtime-notifications.spec.ts` passes against the real backend (token route, socket WebSocket, bell popover, no tokens in JS-accessible storage).
+- **Playwright Edge fallback:** `playwright.config.ts` honours `PLAYWRIGHT_CHANNEL=msedge` because the bundled Chromium binary is incomplete in this environment.
+- **Image optimisation config:** `next.config.js` sets `images.unoptimized: true` to stop `_next/image` 400 console errors for `/about`/brand raster assets (fixed realtime spec console-error assertion).
+- **Mechanic task status display fix:** added `formatMechanicTaskDisplayStatus` in `src/features/mechanic-tasks/schemas/task.ts` to map raw enum values (`IN_PROGRESS`/`COMPLETED`/`CANCELLED`) to human labels while preserving backend `displayStatus` "Pending" for `APPROVED`; unit test added.
+- **Favicon:** `src/app/icon.png` added.
+- **Docs:** `README.md` created; `docs/designs/SCREENS.md` updated with post-v1 / approved-extension sections.
+- **Local test DB repair (environment only):** bumped `CodeSequence.INV` to clear a collision with local invoice codes.
+- **Phase 9 release checks (production build server):** `/admin`, `/customer`, `/mechanic` load with 0 console/page errors, skip-to-main link and `#main-content` present, keyboard Tab focus shows visible outline, `localStorage`/`sessionStorage` empty; `/_ui` returns 404.
+
+### Quality gates (Phase 9)
+
+- `npm run lint`: passed (0 errors, 2 pre-existing warnings in generated `schema.d.ts`)
+- `npm run typecheck`: passed
+- `npm run test`: passed (63/63, 8 files)
+- `npm run build`: passed
+- Playwright (Edge channel): `e2e/auth.spec.ts` (3 passed), `e2e/main-flow.spec.ts` (1 passed), `e2e/realtime-notifications.spec.ts` (1 passed)
+- Lighthouse: not run in this environment (no browser/network install); manual release checks above used instead (no console errors, production build, 404 dev route, storage audit)
+
+### Dependencies added
+
+- None.
+
+### Known environment notes
+
+- `e2e/main-flow.spec.ts` uses the seeded priced service "Brake Inspection" (Rs 800) because a free-text "Other" request produces a zero-total draft invoice which cannot accept a payment.
+- Local DB atmospheric test rows (`*-*` e2e artifacts) remain; they do not affect code.

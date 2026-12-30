@@ -75,7 +75,7 @@ async function proxyRequest(request: NextRequest, path: string): Promise<NextRes
   const accessToken = request.cookies.get(COOKIE_ACCESS_TOKEN)?.value;
   const refreshToken = request.cookies.get(COOKIE_REFRESH_TOKEN)?.value;
 
-  const backendUrl = `${process.env['API_BASE_URL']}/api/v1/${path}`;
+  const backendUrl = `${process.env['API_BASE_URL']}/api/v1/${path}${request.nextUrl.search}`;
 
   const headers: Record<string, string> = {
     'Content-Type': request.headers.get('content-type') ?? 'application/json',
