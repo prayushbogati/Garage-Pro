@@ -53,7 +53,13 @@ test.describe('Authentication flows', () => {
       email: identity.email,
       phone: identity.phone,
     });
+    const signupResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/auth/signup') && response.request().method() === 'POST'
+    );
     await page.getByRole('button', { name: 'Signup', exact: true }).click();
+    const response = await signupResponse;
+    expect(response.ok()).toBe(true);
 
     // Customer sign-ups activate immediately and land on the login screen.
     await expect(page).toHaveURL(/\/login$/, { timeout: 15000 });
@@ -71,7 +77,7 @@ test.describe('Authentication flows', () => {
     expect(await page.evaluate(() => document.cookie)).toBe('');
 
     // A customer opening the admin portal is sent back to their own portal.
-    await page.goto('/admin');
+    await page.goto('/admin', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/customer$/, { timeout: 15000 });
 
     // Logout clears the session and returns to login.

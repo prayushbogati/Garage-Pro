@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -148,7 +149,7 @@ export class AuthService {
     const attempts = await this.redis.client.incr(key);
     if (attempts === 1) await this.redis.client.expire(key, 900);
     if (attempts > 5)
-      throw new UnauthorizedException({ code: 'RATE_LIMITED', message: 'Too many login attempts' });
+      throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many login attempts' }, 429);
 
     const user = await this.prisma.db.user.findFirst({ where: { email } });
     if (!user?.passwordHash) {
@@ -198,6 +199,16 @@ export class AuthService {
 
     if (stored.revokedAt) {
       const graceSeconds = 10;
+      const activeFamilyToken = await this.prisma.db.refreshToken.findFirst({
+        where: { familyId: stored.familyId, revokedAt: null },
+        select: { id: true },
+      });
+      if (!activeFamilyToken) {
+        throw new UnauthorizedException({
+          code: 'REFRESH_TOKEN_INVALID',
+          message: 'Refresh token is invalid or revoked',
+        });
+      }
       if ((Date.now() - stored.revokedAt.getTime()) / 1000 <= graceSeconds) {
         const user = await this.prisma.db.user.findUnique({ where: { id: stored.userId } });
         if (!user)
@@ -347,9 +358,9 @@ export class AuthService {
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<{ data: { reset: boolean } }> {
-    let userId = await this.redis.client.get(`password-reset:${dto.token}`);
+    let userId = await this.redis.client.getdel(`password-reset:${dto.token}`);
     if (!userId) {
-      userId = await this.redis.client.get(`invite:${dto.token}`);
+      userId = await this.redis.client.getdel(`invite:${dto.token}`);
     }
     if (!userId)
       throw new UnauthorizedException({
@@ -364,8 +375,6 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
     });
-    await this.redis.client.del(`password-reset:${dto.token}`);
-    await this.redis.client.del(`invite:${dto.token}`);
     return { data: { reset: true } };
   }
 

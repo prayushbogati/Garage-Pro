@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Bearer ${request.cookies.get('gp_at')?.value ?? ''}`,
         },
         body: JSON.stringify({ refreshToken }),
+        signal: AbortSignal.timeout(5000),
       });
     } catch {
       // Best-effort server-side revocation; cookies are still cleared below.

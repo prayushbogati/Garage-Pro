@@ -37,9 +37,10 @@ describe('realtime invalidation map', () => {
     );
   });
 
-  it('only invalidates notifications for notification.created', () => {
+  it('invalidates notification list and unread count for notification.created', () => {
     expect(invalidationKeysFor('notification.created').map((key) => key.join('/'))).toEqual([
       'notifications',
+      'notifications/unread-count',
     ]);
   });
 });

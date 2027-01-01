@@ -109,17 +109,19 @@ async function proxyRequest(request: NextRequest, path: string): Promise<NextRes
   }
 
   // First attempt
-  let backendRes = await fetch(backendUrl, init);
+  const backendRes = await fetch(backendUrl, init);
+
+  // Read the response body once — the stream can only be consumed one time.
+  let body: unknown;
+  try {
+    body = await backendRes.json();
+  } catch {
+    body = {};
+  }
 
   // Handle 401 TOKEN_EXPIRED: refresh once and retry
   if (backendRes.status === 401 && refreshToken) {
-    let body: { error?: { code?: string; message?: string } };
-    try {
-      body = await backendRes.json();
-    } catch {
-      body = {};
-    }
-    const errorCode = body.error?.code;
+    const errorCode = (body as { error?: { code?: string } })?.error?.code;
 
     if (errorCode === 'TOKEN_EXPIRED') {
       const refreshed = await refreshSession(refreshToken);
@@ -162,32 +164,31 @@ async function proxyRequest(request: NextRequest, path: string): Promise<NextRes
         }
       }
 
-      backendRes = await fetch(backendUrl, retryInit);
+      const retryRes = await fetch(backendUrl, retryInit);
 
-      // Return retried response with updated cookies
-      const data = await backendRes.json();
+      // Read retried response body once
+      let retryData: unknown;
+      try {
+        retryData = await retryRes.json();
+      } catch {
+        retryData = {};
+      }
+
       return buildProxyResponse(
-        data,
-        backendRes.status,
+        retryData,
+        retryRes.status,
         refreshed.accessToken,
         refreshed.refreshToken
       );
     }
 
     // Other 401 codes (INVALID_CREDENTIALS, etc.) — return as-is
-    const data = await backendRes.json();
-    return NextResponse.json(data, { status: backendRes.status });
+    return NextResponse.json(body, { status: backendRes.status });
   }
 
   // Handle 403 PROFILE_INCOMPLETE — client should redirect to /complete-profile
   if (backendRes.status === 403) {
-    let body: { error?: { code?: string; message?: string } };
-    try {
-      body = await backendRes.json();
-    } catch {
-      body = {};
-    }
-    if (body.error?.code === 'PROFILE_INCOMPLETE') {
+    if ((body as { error?: { code?: string } })?.error?.code === 'PROFILE_INCOMPLETE') {
       return NextResponse.json(
         {
           error: {
@@ -199,12 +200,10 @@ async function proxyRequest(request: NextRequest, path: string): Promise<NextRes
       );
     }
     // ACCOUNT_SUSPENDED / ACCOUNT_REJECTED / FORBIDDEN — return as-is
-    const data = await backendRes.json();
-    return NextResponse.json(data, { status: backendRes.status });
+    return NextResponse.json(body, { status: backendRes.status });
   }
 
-  const data = await backendRes.json();
-  return NextResponse.json(data, { status: backendRes.status });
+  return NextResponse.json(body, { status: backendRes.status });
 }
 
 interface RouteContext {

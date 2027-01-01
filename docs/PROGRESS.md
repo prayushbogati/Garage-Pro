@@ -338,6 +338,19 @@
 
 **Status:** Complete — all quality gates pass end-to-end against docker-compose services.
 
+### Post-release verification addendum
+
+- Restored the rerunnable demo seed baseline after a local seed modification had removed seeded mechanics, customers, vehicles, catalog items, and service states.
+- Fixed logout refresh handling so a fully revoked refresh-token family rejects reuse immediately instead of entering the rotation grace window.
+- Made reset/invite tokens single-use by atomically consuming Redis keys with `GETDEL`.
+- Corrected login lockout to return HTTP 429 `RATE_LIMITED` instead of HTTP 401.
+- Expanded authentication e2e coverage for reset-token reuse, reset-token expiry, and logout refresh revocation.
+- Added a second relay instance to the outbox deduplication test and verified concurrent relay delivery still uses one BullMQ job ID.
+- Fixed the backend Jest unit configuration to exclude `frontend/` and `test/` suites, preventing Playwright/Vitest files from being executed by Jest.
+- Added `.env` loading for e2e test processes and made account-lifecycle admin resolution role-based instead of hard-coded to an example email.
+
+**Verification:** lint, typecheck, build, 16 unit tests, and 133 Docker-backed e2e tests pass.
+
 ### Completed
 
 - **OpenAPI contract export (`openapi.json`)**
@@ -391,3 +404,9 @@
 
 - Stryker mutation testing ≥ 80% on `billing/`, `inventory/`, and service-request state machine (slow release-stage check per §12.1).
 - Breaking dependency upgrades to clear high-severity `npm audit` findings (dedicated dependency-upgrade phase).
+
+### Customer and mechanic removal follow-up
+
+- Customer removal now soft-deletes the linked user, suspends the account, and revokes refresh sessions in the same transaction as the customer record.
+- Mechanic removal already followed this account lifecycle; added e2e coverage for both removal flows, including failed login and refresh after customer removal.
+- `npm run test:e2e -- test/phase4.e2e-spec.ts`: 8 tests passed. Backend lint/typecheck and frontend lint/typecheck passed.

@@ -9,6 +9,9 @@ const PUBLIC_PATHS = [
   '/set-password',
   '/complete-profile',
   '/_ui',
+  'manifest.json',
+  '/offline.html',
+  '/sw.js',
 ];
 
 const PORTAL_BY_ROLE: Record<string, string> = {
@@ -62,5 +65,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|images/).*)'],
+  matcher: ['/((?!api|_next/static|manifest.json|offline.html|_next/image|favicon.ico|images/).*)'],
 };

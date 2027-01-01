@@ -95,18 +95,9 @@ export default function KitchenSinkPage() {
     { key: 'date', header: 'Date', render: (value: unknown) => <BsDate date={String(value)} /> },
   ];
 
-  const data = [
-    { code: 'SRQ-0001', status: 'APPROVED', amount: '4850', date: '2024-06-15' },
-    { code: 'SRQ-0002', status: 'IN_PROGRESS', amount: '12000', date: '2024-06-16' },
-    { code: 'SRQ-0003', status: 'COMPLETED', amount: '8500', date: '2024-06-17' },
-  ];
+  const data: Record<string, unknown>[] = [];
 
-  const user = {
-    fullName: 'Demo User',
-    email: 'demo@example.com',
-    role: 'ADMIN',
-    code: 'USR-0001',
-  };
+  const user: { fullName: string; email: string; role: string; code: string } | null = null;
 
   return (
     <div className="min-h-screen space-y-8 bg-surface p-8">
@@ -480,9 +471,7 @@ export default function KitchenSinkPage() {
       {/* User Menu */}
       <section>
         <h2 className="text-lg font-semibold mb-4">User Menu</h2>
-        <div className="max-w-xs">
-          <UserMenu user={user} onSignOut={() => {}} />
-        </div>
+        <div className="max-w-xs">{user && <UserMenu user={user} onSignOut={() => {}} />}</div>
       </section>
 
       {/* Card */}

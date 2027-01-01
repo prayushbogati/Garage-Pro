@@ -34,19 +34,19 @@ export function AuthShell({
   return (
     <div className="min-h-screen bg-cream lg:grid lg:min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
-      <aside className="hidden flex-col items-center justify-center bg-brand-auth px-10 py-16 text-center text-primary-foreground lg:flex">
+      <aside className="hidden min-h-screen flex-col items-center justify-center bg-brand-auth px-10 py-10 text-center text-primary-foreground lg:flex">
         <img
           src="/images/garage-pro-logo.png"
           alt="Garage Pro badge"
-          className="h-[256px] w-[263px] rounded-[6px] object-cover shadow-lg"
+          className="h-[250px] w-[250px] rounded-[6px] object-contain shadow-lg"
         />
         <h1 className="mt-9 text-[42px] font-normal leading-tight tracking-[-0.02em]">
           Garage Pro
         </h1>
-        <p className="mt-4 max-w-[640px] text-[20px] font-medium leading-snug">
+        <p className="mt-4 max-w-[640px] text-[20px] leading-snug">
           Smart Vehicle Service &amp; Workshop Management Platform
         </p>
-        <ul className="mt-9 space-y-4 text-[18px] font-medium">
+        <ul className="mt-9 space-y-4 text-[18px]">
           {highlights.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -54,7 +54,7 @@ export function AuthShell({
       </aside>
 
       {/* Form panel */}
-      <main className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+      <main className="flex min-h-screen items-start justify-start px-5 pb-10 sm:px-8 sm:pt-10 sm:pb-16 lg:min-h-screen lg:items-center lg:justify-center lg:px-8 lg:py-6">
         <div className={cn('w-full', widthClassName)}>
           <div className="mb-8 flex items-center justify-center gap-3 lg:hidden">
             <img

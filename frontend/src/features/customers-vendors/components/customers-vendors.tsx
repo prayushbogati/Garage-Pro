@@ -532,7 +532,7 @@ export function CustomersVendors() {
         title="Remove Customer"
         description={
           removeCustomer
-            ? `Remove ${removeCustomer.name} (${removeCustomer.code})? Their record will be deactivated and hidden from active lists.`
+            ? `Remove ${removeCustomer.name} (${removeCustomer.code})? Their account will be suspended, active sessions revoked, and they will lose portal access.`
             : undefined
         }
         confirmLabel="Remove"

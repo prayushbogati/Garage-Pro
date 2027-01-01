@@ -85,7 +85,7 @@ const INVALIDATION_MAP: Record<RealtimeEventName, readonly (readonly string[])[]
   ],
   'invoice.issued': [['invoices'], ['payments'], ['dashboard'], ['notifications']],
   'payment.succeeded': [['invoices'], ['payments'], ['dashboard'], ['notifications']],
-  'notification.created': [['notifications']],
+  'notification.created': [['notifications'], ['notifications', 'unread-count']],
 };
 
 export function invalidationKeysFor(eventName: RealtimeEventName): readonly (readonly string[])[] {

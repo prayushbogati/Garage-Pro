@@ -12,6 +12,7 @@ describe('Transactional outbox (e2e)', () => {
   let prisma: PrismaService;
   let outbox: OutboxService;
   let relay: OutboxRelayService;
+  let secondRelay: OutboxRelayService;
 
   jest.setTimeout(60000);
 
@@ -29,10 +30,12 @@ describe('Transactional outbox (e2e)', () => {
     prisma = app.get(PrismaService);
     outbox = app.get(OutboxService);
     relay = new OutboxRelayService(prisma, app.get(ConfigService));
+    secondRelay = new OutboxRelayService(prisma, app.get(ConfigService));
   });
 
   afterAll(async () => {
     await relay.onModuleDestroy();
+    await secondRelay.onModuleDestroy();
     if (app) {
       await app.close();
     }
@@ -48,7 +51,7 @@ describe('Transactional outbox (e2e)', () => {
       }),
     );
 
-    await Promise.all([relay.relayOnce(), relay.relayOnce()]);
+    await Promise.all([relay.relayOnce(), secondRelay.relayOnce()]);
 
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const current = await prisma.outboxEvent.findUniqueOrThrow({ where: { id } });

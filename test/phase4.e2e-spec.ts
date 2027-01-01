@@ -4,6 +4,7 @@ import {
   UnprocessableEntityException,
   ValidationPipe,
 } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -133,6 +134,51 @@ describe('Phase 4 customers, vendors, mechanics (e2e)', () => {
       });
   });
 
+  it('disables a linked customer account and revokes its sessions when removed', async () => {
+    const suffix = Date.now().toString();
+    const email = `phase4-linked-customer-${suffix}@example.com`;
+    const phone = `+97798${suffix.slice(-8)}`;
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        role: 'CUSTOMER',
+        fullName: 'Linked Phase 4 Customer',
+        email,
+        phone,
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      })
+      .expect(201);
+
+    const user = await prisma.user.findFirst({ where: { email } });
+    if (!user) throw new Error('Customer signup did not create a user');
+    const customer = await prisma.customer.findUnique({ where: { userId: user.id } });
+    if (!customer) throw new Error('Customer signup did not create a customer record');
+
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'Password123!' })
+      .expect(201);
+    const refreshToken = login.body.data.refreshToken as string;
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/customers/${customer.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const removedUser = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(removedUser?.status).toBe('SUSPENDED');
+    expect(removedUser?.deletedAt).not.toBeNull();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'Password123!' })
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken })
+      .expect(401);
+  });
+
   it('creates, lists, updates, and soft-deletes a vendor', async () => {
     const suffix = Date.now().toString();
     const created = await request(app.getHttpServer())
@@ -210,6 +256,47 @@ describe('Phase 4 customers, vendors, mechanics (e2e)', () => {
         (entry) => entry.code === created.body.data.code,
       )?.status,
     ).toBe('OFF_DUTY');
+  });
+
+  it('suspends a removed mechanic account and revokes its sessions', async () => {
+    const suffix = Date.now().toString();
+    const email = `phase4-remove-mechanic-${suffix}@example.com`;
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/mechanics')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Mechanic To Remove',
+        phone: `+97795${suffix.slice(-8)}`,
+        email,
+      })
+      .expect(201);
+
+    const mechanic = await prisma.mechanic.findUnique({
+      where: { id: created.body.data.id as string },
+    });
+    if (!mechanic) throw new Error('Mechanic creation did not persist');
+    await prisma.user.update({
+      where: { id: mechanic.userId },
+      data: { passwordHash: await argon2.hash('Password123!') },
+    });
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'Password123!' })
+      .expect(201);
+    const refreshToken = login.body.data.refreshToken as string;
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/mechanics/${mechanic.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const removedUser = await prisma.user.findUnique({ where: { id: mechanic.userId } });
+    expect(removedUser?.status).toBe('SUSPENDED');
+    expect(removedUser?.deletedAt).not.toBeNull();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken })
+      .expect(401);
   });
 
   it('rejects duplicate mechanic email and phone conflicts', async () => {

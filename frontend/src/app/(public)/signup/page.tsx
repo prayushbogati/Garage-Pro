@@ -159,7 +159,7 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthShell widthClassName="max-w-[572px]" cardClassName="p-7 sm:p-9">
+    <AuthShell widthClassName="max-w-[572px]" cardClassName="p-5 sm:p-6">
       {pendingMessage ? (
         <div className="flex flex-col items-center py-10 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-warning-soft text-warning-soft-foreground">
@@ -178,10 +178,10 @@ export default function SignupPage() {
         </div>
       ) : (
         <>
-          <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em] text-foreground">
+          <h2 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">
             Create Your Account
           </h2>
-          <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
+          <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
             Join Garage to manage work orders, inventory, and ledger.
           </p>
 
@@ -191,12 +191,12 @@ export default function SignupPage() {
             </AuthAlert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-3 space-y-2" noValidate>
             <div>
               <span className={labelClass}>
                 Select Your Role <span className="text-primary">*</span>
               </span>
-              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Role">
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Role">
                 {ROLES.map((role) => {
                   const Icon = role.icon;
                   const selected = selectedRole === role.value;
@@ -208,7 +208,7 @@ export default function SignupPage() {
                       aria-checked={selected}
                       onClick={() => setValue('role', role.value, { shouldValidate: true })}
                       className={cn(
-                        'relative flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-lg border px-4 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                        'relative flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-lg border px-4 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                         selected
                           ? 'border-primary bg-background shadow-[0_0_0_1px_hsl(var(--primary))]'
                           : 'border-border bg-background hover:border-primary/40'
@@ -216,13 +216,13 @@ export default function SignupPage() {
                     >
                       <span
                         className={cn(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
+                          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md',
                           selected
                             ? 'bg-secondary text-primary'
                             : 'bg-secondary/70 text-muted-foreground'
                         )}
                       >
-                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </span>
                       <span className="text-[13px] font-semibold leading-none text-foreground">
                         {role.title}
@@ -251,14 +251,14 @@ export default function SignupPage() {
                 autoComplete="name"
                 {...register('fullName')}
                 placeholder="Enter your full name"
-                className={inputClass}
+                className={cn(inputClass, 'h-10')}
               />
               {errors.fullName && (
                 <p className="mt-1.5 text-xs text-destructive">{errors.fullName.message}</p>
               )}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="email" className={labelClass}>
                   Email Address <span className="text-primary">*</span>
@@ -269,7 +269,7 @@ export default function SignupPage() {
                   autoComplete="email"
                   {...register('email')}
                   placeholder="you@example.com"
-                  className={inputClass}
+                  className={cn(inputClass, 'h-10')}
                 />
                 {errors.email && (
                   <p className="mt-1.5 text-xs text-destructive">{errors.email.message}</p>
@@ -290,7 +290,7 @@ export default function SignupPage() {
                     autoComplete="tel-national"
                     {...register('phone')}
                     placeholder="98XXXXXXXX"
-                    className={cn(inputClass, 'pl-14')}
+                    className={cn(inputClass, 'h-10 pl-14')}
                   />
                 </div>
                 {errors.phone && (
@@ -299,7 +299,7 @@ export default function SignupPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="password" className={labelClass}>
                   Password <span className="text-primary">*</span>
@@ -307,6 +307,7 @@ export default function SignupPage() {
                 <PasswordInput
                   id="password"
                   autoComplete="new-password"
+                  className="h-10"
                   {...register('password')}
                   placeholder="Min. 8 characters"
                 />
@@ -321,6 +322,7 @@ export default function SignupPage() {
                 <PasswordInput
                   id="confirmPassword"
                   autoComplete="new-password"
+                  className="h-10"
                   {...register('confirmPassword')}
                   placeholder="Repeat password"
                 />
@@ -336,7 +338,7 @@ export default function SignupPage() {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                'h-[50px] w-full rounded-lg text-[16px] font-semibold text-primary-foreground shadow-sm transition-colors',
+                'h-11 w-full rounded-lg text-[15px] font-semibold text-primary-foreground shadow-sm transition-colors',
                 isSubmitting
                   ? 'cursor-not-allowed bg-brand-auth/60'
                   : 'bg-brand-auth hover:bg-brand-auth/90'
@@ -346,7 +348,7 @@ export default function SignupPage() {
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-4">
+          <div className="my-3 flex items-center gap-4">
             <span className="h-px flex-1 bg-border" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Or
@@ -354,24 +356,26 @@ export default function SignupPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             <button
               type="button"
-              className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              disabled
+              className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground opacity-60 transition-colors"
             >
               <GoogleIcon />
               Continue with Google
             </button>
             <button
               type="button"
-              className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              disabled
+              className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground opacity-60 transition-colors"
             >
               <FacebookIcon />
               Continue with Facebook
             </button>
           </div>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
+          <p className="mt-3 text-center text-sm text-muted-foreground">
             Already have an account?{' '}
             <Link href="/login" className="font-semibold text-primary hover:underline">
               Log In

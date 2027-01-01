@@ -75,7 +75,7 @@ export default function LoginPage() {
   const errorTone: AuthAlertTone = error && WARNING_CODES.has(error.code) ? 'warning' : 'error';
 
   return (
-    <AuthShell>
+    <AuthShell cardClassName="p-7 sm:p-8">
       <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em] text-foreground">
         Login
       </h2>
@@ -89,7 +89,7 @@ export default function LoginPage() {
         </AuthAlert>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
         <div>
           <label htmlFor="email" className={LABEL_CLASS}>
             Email
@@ -149,7 +149,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="my-7 flex items-center gap-4">
+      <div className="my-5 flex items-center gap-4">
         <span className="h-px flex-1 bg-border" />
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Or
@@ -160,21 +160,23 @@ export default function LoginPage() {
       <div className="space-y-3">
         <button
           type="button"
-          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          disabled
+          className="flex h-[46px] w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground opacity-60 transition-colors"
         >
           <GoogleIcon />
           Log in with Google
         </button>
         <button
           type="button"
-          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          disabled
+          className="flex h-[46px] w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-lg border border-input bg-background text-sm font-medium text-foreground opacity-60 transition-colors"
         >
           <FacebookIcon />
           Log in with Facebook
         </button>
       </div>
 
-      <p className="mt-7 text-center text-sm text-muted-foreground">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{' '}
         <Link href="/signup" className="font-semibold text-primary hover:underline">
           Sign Up

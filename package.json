@@ -53,7 +53,8 @@
     },
     "testEnvironment": "node",
     "testPathIgnorePatterns": [
-      "/test/"
+      "/test/",
+      "/frontend/"
     ]
   },
   "prisma": {

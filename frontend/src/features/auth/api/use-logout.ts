@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { disconnectSocket } from '@/lib/realtime/socket';
 
 /**
@@ -9,22 +8,23 @@ import { disconnectSocket } from '@/lib/realtime/socket';
  * The BFF owns the httpOnly cookies, so no token ever touches client JS.
  */
 export function useLogout(): { logout: () => Promise<void>; pending: boolean } {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
 
   const logout = useCallback(async () => {
     if (pending) return;
     setPending(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        signal: AbortSignal.timeout(5000),
+      });
     } catch {
       // Best-effort: even if the request fails, send the user back to login.
     } finally {
       disconnectSocket();
-      router.replace('/login');
-      router.refresh();
+      window.location.replace('/login');
     }
-  }, [pending, router]);
+  }, [pending]);
 
   return { logout, pending };
 }

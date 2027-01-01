@@ -143,9 +143,22 @@ export class CustomersService {
     const customer = await this.prisma.db.customer.findUnique({ where: { id } });
     if (!customer)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Customer not found' });
-    await this.prisma.customer.update({
-      where: { id },
-      data: { deletedAt: new Date(), isActive: false },
+    const deletedAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.customer.update({
+        where: { id },
+        data: { deletedAt, isActive: false },
+      });
+      if (customer.userId) {
+        await tx.user.update({
+          where: { id: customer.userId },
+          data: { deletedAt, status: 'SUSPENDED' },
+        });
+        await tx.refreshToken.updateMany({
+          where: { userId: customer.userId, revokedAt: null },
+          data: { revokedAt: deletedAt },
+        });
+      }
     });
     return { data: { deleted: true } };
   }

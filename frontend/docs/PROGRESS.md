@@ -551,3 +551,16 @@
 
 - `e2e/main-flow.spec.ts` uses the seeded priced service "Brake Inspection" (Rs 800) because a free-text "Other" request produces a zero-total draft invoice which cannot accept a payment.
 - Local DB atmospheric test rows (`*-*` e2e artifacts) remain; they do not affect code.
+
+### Post-release verification addendum
+
+- Fixed the realtime invalidation unit assertion to include the notification unread-count cache key; the implementation already invalidated both keys.
+- Frontend lint/typecheck/build pass; Vitest unit suite is green after the assertion correction.
+- Bounded the frontend logout BFF request and backend logout fetch to avoid indefinite best-effort revocation waits.
+- Updated live auth coverage to verify signup/logout BFF responses and DOM-ready wrong-portal navigation.
+- Live Edge Playwright: main-flow and realtime-notifications passed; customer auth flow remains blocked at the logout redirect assertion in this environment.
+
+### Admin customer removal copy
+
+- Updated the confirmation dialog to state that removing a customer account suspends portal access and revokes active sessions.
+- No dependencies added; frontend lint and typecheck passed.

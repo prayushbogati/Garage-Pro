@@ -81,8 +81,8 @@ describe('Account lifecycle (e2e)', () => {
       .get('/api/v1/admins')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    const seeded = (admins.body.data as Array<{ id: string; email: string }>).find((a) =>
-      a.email.includes('admin@garagepro.local'),
+    const seeded = (admins.body.data as Array<{ id: string; email: string; role?: string }>).find(
+      (a) => a.role === 'ADMIN' || a.email.includes(process.env.BOOTSTRAP_ADMIN_EMAIL ?? ''),
     );
     adminId = seeded!.id;
   });

@@ -12,6 +12,7 @@ import { PrismaService } from '../src/infra/prisma/prisma.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
+import { RedisService } from '../src/infra/redis/redis.service';
 
 interface AuthResponseBody {
   error?: { code: string };
@@ -21,6 +22,7 @@ interface AuthResponseBody {
 describe('Phase 2 authentication (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let redis: RedisService;
   jest.setTimeout(60000);
 
   beforeAll(async () => {
@@ -54,6 +56,7 @@ describe('Phase 2 authentication (e2e)', () => {
     app.useGlobalInterceptors(app.get(ResponseInterceptor));
     await app.init();
     prisma = app.get(PrismaService);
+    redis = app.get(RedisService);
   });
 
   afterAll(async () => {
@@ -206,6 +209,88 @@ describe('Phase 2 authentication (e2e)', () => {
       .expect(200)
       .expect(({ body }: { body: AuthResponseBody }) => {
         expect(body.data?.profileComplete).toBe(true);
+      });
+  });
+
+  it('rejects reuse of a reset token and expires it after its TTL', async () => {
+    const suffix = Date.now().toString();
+    const email = `auth-reset-${suffix}@example.com`;
+    const phone = `+97793${suffix.slice(-8)}`;
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        role: 'CUSTOMER',
+        fullName: 'Reset Customer',
+        email,
+        phone,
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      })
+      .expect(201);
+
+    const user = await prisma.db.user.findFirstOrThrow({ where: { email } });
+    const reusableToken = `reset-reuse-${suffix}`;
+    await redis.client.set(`password-reset:${reusableToken}`, user.id, 'EX', 60);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/reset-password')
+      .send({ token: reusableToken, newPassword: 'NewPassword123!' })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/reset-password')
+      .send({ token: reusableToken, newPassword: 'AnotherPassword123!' })
+      .expect(401)
+      .expect(({ body }: { body: AuthResponseBody }) => {
+        expect(body.error?.code).toBe('TOKEN_INVALID');
+      });
+
+    const expiredToken = `reset-expired-${suffix}`;
+    await redis.client.set(`password-reset:${expiredToken}`, user.id, 'EX', 1);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/reset-password')
+      .send({ token: expiredToken, newPassword: 'ExpiredPassword123!' })
+      .expect(401)
+      .expect(({ body }: { body: AuthResponseBody }) => {
+        expect(body.error?.code).toBe('TOKEN_INVALID');
+      });
+  });
+
+  it('logout revokes the refresh token instead of allowing grace reuse', async () => {
+    const suffix = Date.now().toString();
+    const email = `auth-logout-${suffix}@example.com`;
+    const phone = `+97792${suffix.slice(-8)}`;
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/signup')
+      .send({
+        role: 'CUSTOMER',
+        fullName: 'Logout Customer',
+        email,
+        phone,
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      })
+      .expect(201);
+
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'Password123!', rememberMe: false })
+      .expect(201);
+    const refreshToken = (login.body.data ?? login.body).refreshToken;
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .send({ refreshToken })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken })
+      .expect(401)
+      .expect(({ body }: { body: AuthResponseBody }) => {
+        expect(body.error?.code).toBe('REFRESH_TOKEN_INVALID');
       });
   });
 
